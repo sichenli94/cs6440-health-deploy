@@ -26,22 +26,19 @@ if df.empty:
     st.stop()
 
 st.caption(f"{len(df):,} patients in the current selection • Charts follow sidebar filters")
-st.info("Synthetic FHIR cohort. Readmission risk scores used by the risk filter are randomly generated.")
 
 left, right = st.columns([1, 1.2])
 with left:
     with st.container(border=True):
         st.subheader("HbA1c availability and categories")
-        labels = ["No extracted result", "Below 7%", "7–8% inclusive", "Above 8%", "Unrecognized category"]
+        labels = ["No extracted result", "Normal", ">7", ">8"]
         raw = df["hba1c"].astype("string").str.strip().str.lower()
-        categories = raw.map({"norm": labels[1], "7": labels[2], ">8": labels[3]})
+        categories = raw.map({"norm": labels[1], ">7": labels[2], ">8": labels[3]})
         missing = raw.isna() | raw.isin(["", "none", "nan", "null"])
-        categories = categories.fillna(labels[4]).mask(missing, labels[0])
+        categories = categories.mask(missing, labels[0])
         recognized = int(categories.isin(labels[1:4]).sum())
         st.caption(f"{recognized:,} of {len(df):,} patients have a recognized extracted result")
         counts = categories.value_counts().reindex(labels, fill_value=0)
-        if counts[labels[4]] == 0:
-            counts = counts.drop(labels[4])
         hba1c = counts.rename_axis("category").reset_index(name="patients")
         base = alt.Chart(hba1c).encode(
             y=alt.Y("category:N", sort=labels, title=None),
@@ -50,11 +47,12 @@ with left:
         )
         bars = base.mark_bar().encode(color=alt.Color(
             "category:N", legend=None,
-            scale=alt.Scale(domain=labels, range=["#9ca3af", "#1677ff", "#14b8a6", "#8b5cf6", "#f59e0b"]),
+            scale=alt.Scale(domain=labels, range=["#9ca3af", "#1677ff", "#14b8a6", "#8b5cf6"]),
         ))
         text = base.mark_text(align="left", dx=5).encode(text="patients:Q")
         st.altair_chart((bars + text).properties(height=280), use_container_width=True)
-        st.caption("Categories reflect the current extraction rules. Missing results are not normal results.")
+        if categories.isna().any():
+            st.caption(f"{int(categories.isna().sum())} patients with unrecognized categories are excluded from this chart.")
 
 with right:
     with st.container(border=True):

@@ -27,6 +27,10 @@ def load_patients() -> pd.DataFrame:
 
     df = pd.read_sql("SELECT * FROM diabetic_encounters;", engine)
 
+    # In case there is descrepancy on the patient id naming
+    if "patient_nbr" in df.columns and "patient_id" not in df.columns:
+        df = df.rename(columns={"patient_nbr": "patient_id"})
+
     df = df.rename(columns={
         "time_in_hospital": "length_of_stay",
     })
@@ -40,11 +44,6 @@ def load_patients() -> pd.DataFrame:
 
     df["hba1c"] = df["A1Cresult"]
 
-    df["readmission_risk"] = np.round(rng.uniform(0.05, 0.95, n), 2)
-    df["risk_level"] = np.select(
-        [df["readmission_risk"] >= 0.70, df["readmission_risk"] >= 0.40],
-        ["High Risk", "Medium Risk"],
-        default="Low Risk",
-    )
-
+    df["readmission_risk"] = pd.to_numeric(df["readmission_risk"], errors="coerce").fillna(0.0)
+    df["risk_level"] = df["risk_level"].fillna("Low Risk")
     return df

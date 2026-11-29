@@ -28,7 +28,6 @@ def donut(data: pd.DataFrame, field: str, colors: dict, title: str) -> alt.Chart
 
 st.title("Diabetes Patient Analytics and 30-Day Readmission Prediction")
 st.caption("Explore patient data, analyze population trends, and predict readmission risk using FHIR data.")
-st.info("Readmission risk predictions are currently randomly generated and will be replaced with machine learning model predictions in a future update.")
 
 df = get_filtered_patients()
 if df.empty:
@@ -47,7 +46,9 @@ df["gender"] = (
 kpi1, kpi2, kpi3, kpi4 = st.columns(4)
 kpi1.metric("Total Patients", len(df))
 kpi2.metric("High-Risk Patients", int((df["risk_level"] == "High Risk").sum()))
-kpi3.metric("HbA1c", "TBD")
+hba1c_results = df["hba1c"].astype("string").str.strip().str.lower()
+has_hba1c = hba1c_results.notna() & ~hba1c_results.isin(["", "none", "nan", "null"])
+kpi3.metric("Patients with HbA1c Results", int(has_hba1c.sum()))
 kpi4.metric("Average Length of Stay", f"{df['length_of_stay'].mean():.1f} days")
 
 st.subheader("Population Overview")
@@ -90,62 +91,27 @@ with chart_cols[2]:
     with st.container(border=True):
         st.altair_chart(donut(risk_df, "risk_level", RISK_COLORS, "Risk Distribution"))
 
-left, right = st.columns([2, 1])
-with left:
-    st.subheader("Patient Cohort Table")
-    table = df[
-        ["patient_id", "age", "gender", "primary_diagnosis", "hba1c", "readmission_risk", "risk_level"]
-    ].rename(columns={
-        "patient_id": "Patient ID",
-        "age": "Age Group",
-        "gender": "Gender",
-        "primary_diagnosis": "Primary Diagnosis",
-        "hba1c": "HbA1c (%)",
-        "readmission_risk": "Readmission Risk",
-        "risk_level": "Predicted Outcome",
-    })
-    st.dataframe(
-        table,
-        hide_index=True,
-        height=420,
-        column_config={
-            "HbA1c": st.column_config.TextColumn(),
-            "Readmission Risk": st.column_config.ProgressColumn(
-                format="percent", min_value=0, max_value=1
-            ),
-        },
-    )
-    st.caption(f"Showing {len(df)} patients")
-
-with right:
-    st.subheader("Selected Patient Details")
-    patient_id = st.selectbox("Patient", list(df["patient_id"]), key="selected_patient")
-    p = df.loc[df["patient_id"] == patient_id].iloc[0]
-    with st.container(border=True):
-        st.markdown(f"**Patient ID:** {p['patient_id']}")
-        st.markdown(f"**Age Group:** {p['age_group']}")
-        st.markdown(f"**Gender:** {p['gender']}")
-        st.markdown(f"**Primary Diagnosis:** {p['primary_diagnosis']}")
-        st.markdown(f"**Length of Stay:** {p['length_of_stay']} days")
-        st.markdown(f"**HbA1c:** {p['hba1c']}")
-
-    risk = float(p["readmission_risk"])
-    gauge_df = pd.DataFrame({"part": ["Predicted risk", "Remaining"], "value": [risk, 1 - risk]})
-    gauge = (
-        alt.Chart(gauge_df)
-        .mark_arc(innerRadius=50)
-        .encode(
-            theta=alt.Theta("value:Q"),
-            color=alt.Color(
-                "part:N",
-                scale=alt.Scale(
-                    domain=["Predicted risk", "Remaining"],
-                    range=[RISK_COLORS[p["risk_level"]], "#e5e7eb"],
-                ),
-                legend=None,
-            ),
-        )
-        .properties(title="Predicted Readmission Risk", height=220)
-    )
-    st.altair_chart(gauge)
-    st.caption(f"{risk:.0%} predicted risk of readmission within 30 days ({p['risk_level']})")
+st.subheader("Patient Cohort Table")
+table = df[
+    ["patient_id", "age", "gender", "primary_diagnosis", "hba1c", "readmission_risk", "risk_level"]
+].rename(columns={
+    "patient_id": "Patient ID",
+    "age": "Age Group",
+    "gender": "Gender",
+    "primary_diagnosis": "Primary Diagnosis",
+    "hba1c": "HbA1c (%)",
+    "readmission_risk": "Readmission Risk",
+    "risk_level": "Predicted Outcome",
+})
+st.dataframe(
+    table,
+    hide_index=True,
+    height=420,
+    column_config={
+        "HbA1c": st.column_config.TextColumn(),
+        "Readmission Risk": st.column_config.ProgressColumn(
+            format="percent", min_value=0, max_value=1
+        ),
+    },
+)
+st.caption(f"Showing {len(df)} patients")
