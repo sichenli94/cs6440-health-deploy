@@ -9,10 +9,10 @@ GENDER_COLORS = {"Male": "#3b82f6", "Female": "#f472b6", "Other": "#a78bfa", "Un
 RISK_COLORS = {"High Risk": "#ef4444", "Medium Risk": "#facc15", "Low Risk": "#22c55e"}
 
 
-def donut(data: pd.DataFrame, field: str, colors: dict, title: str) -> alt.Chart:
+def pie_chart(data: pd.DataFrame, field: str, colors: dict, title: str) -> alt.Chart:
     return (
         alt.Chart(data)
-        .mark_arc(innerRadius=60)
+        .mark_arc()
         .encode(
             theta=alt.Theta("patients:Q"),
             color=alt.Color(
@@ -86,10 +86,10 @@ with chart_cols[0]:
         st.caption("[50-60) means ages 50–59: the lower bound is included, the upper bound is excluded.")
 with chart_cols[1]:
     with st.container(border=True):
-        st.altair_chart(donut(gender_df, "gender", gender_colors, "Gender Distribution"))
+        st.altair_chart(pie_chart(gender_df, "gender", gender_colors, "Gender Distribution"))
 with chart_cols[2]:
     with st.container(border=True):
-        st.altair_chart(donut(risk_df, "risk_level", RISK_COLORS, "Risk Distribution"))
+        st.altair_chart(pie_chart(risk_df, "risk_level", RISK_COLORS, "Risk Distribution"))
 
 st.subheader("Patient Cohort Table")
 table = df[

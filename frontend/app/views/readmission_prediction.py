@@ -107,7 +107,7 @@ with result:
         )
         st.caption("Project-defined bands; not clinical thresholds.")
 
-with st.expander("Model information and limitations"):
+with st.expander("Model information and limitations", expanded=True):
     st.write(
         "The model was trained on the UCI diabetes readmission dataset to estimate "
         "the probability of hospital readmission within 30 days. It uses the nine "
