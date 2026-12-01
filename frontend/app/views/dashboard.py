@@ -93,12 +93,11 @@ with chart_cols[2]:
 
 st.subheader("Patient Cohort Table")
 table = df[
-    ["patient_id", "age", "gender", "primary_diagnosis", "hba1c", "readmission_risk", "risk_level"]
+    ["patient_id", "age", "gender", "hba1c", "readmission_risk", "risk_level"]
 ].rename(columns={
     "patient_id": "Patient ID",
     "age": "Age Group",
     "gender": "Gender",
-    "primary_diagnosis": "Primary Diagnosis",
     "hba1c": "HbA1c (%)",
     "readmission_risk": "Readmission Risk",
     "risk_level": "Predicted Outcome",
